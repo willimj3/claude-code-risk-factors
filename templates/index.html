@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Risk-Factor Extractor</title>
+    <style>
+        /* Simple, clean styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .upload-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .file-input-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        input[type="file"] {
+            padding: 10px;
+            border: 2px dashed #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        input[type="file"]:hover {
+            border-color: #3498db;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        button:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .results-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .results-section.visible {
+            display: block;
+        }
+
+        .results-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .results-header h2 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .results-count {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .risk-factor {
+            background: #f8f9fa;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #3498db;
+        }
+
+        .risk-factor.high {
+            border-left-color: #e74c3c;
+        }
+
+        .risk-factor.medium {
+            border-left-color: #f39c12;
+        }
+
+        .risk-factor.low {
+            border-left-color: #95a5a6;
+        }
+
+        .risk-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .risk-summary {
+            color: #555;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        .risk-confidence {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .confidence-high {
+            background-color: #fee;
+            color: #e74c3c;
+        }
+
+        .confidence-medium {
+            background-color: #fef5e7;
+            color: #f39c12;
+        }
+
+        .confidence-low {
+            background-color: #ecf0f1;
+            color: #95a5a6;
+        }
+
+        .error {
+            background-color: #fee;
+            color: #e74c3c;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error.visible {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+
+        .loading.visible {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .instructions {
+            background-color: #e8f4f8;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+
+        .instructions h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <h1>AI Risk-Factor Extractor</h1>
+        <p class="subtitle">Analyze SEC filings for AI-related risks using OpenAI</p>
+    </header>
+
+    <!-- Upload Section -->
+    <div class="upload-section">
+        <div class="instructions">
+            <h3>How to use:</h3>
+            <ul>
+                <li>Upload a .txt file containing an SEC filing or risk disclosure</li>
+                <li>The AI will scan for risks related to: AI, ML, algorithms, automation, and generative AI</li>
+                <li>Results will show each risk factor with a title, summary, and confidence score</li>
+            </ul>
+        </div>
+
+        <form id="uploadForm" class="upload-form">
+            <div class="file-input-wrapper">
+                <label for="fileInput"><strong>Select SEC Filing (.txt file):</strong></label>
+                <input type="file" id="fileInput" name="file" accept=".txt" required>
+            </div>
+            <button type="submit" id="submitBtn">Analyze File</button>
+        </form>
+
+        <!-- Error message -->
+        <div id="errorMessage" class="error"></div>
+
+        <!-- Loading indicator -->
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Analyzing your file... This may take a moment.</p>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="results-section">
+        <div class="results-header">
+            <h2>Analysis Results</h2>
+            <p class="results-count">Found <span id="riskCount">0</span> AI-related risk factor(s) in <strong id="fileName"></strong></p>
+        </div>
+        <div id="resultsContainer"></div>
+    </div>
+
+    <script>
+        // Get DOM elements
+        const uploadForm = document.getElementById('uploadForm');
+        const fileInput = document.getElementById('fileInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const riskCount = document.getElementById('riskCount');
+        const fileName = document.getElementById('fileName');
+
+        // Handle form submission
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Reset UI
+            errorMessage.classList.remove('visible');
+            resultsSection.classList.remove('visible');
+            loading.classList.add('visible');
+            submitBtn.disabled = true;
+
+            // Get the selected file
+            const file = fileInput.files[0];
+            if (!file) {
+                showError('Please select a file');
+                return;
+            }
+
+            // Create form data
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                // Send file to server
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                loading.classList.remove('visible');
+                submitBtn.disabled = false;
+
+                // Check for errors
+                if (!response.ok || data.error) {
+                    showError(data.error || 'An error occurred while processing your file');
+                    return;
+                }
+
+                // Display results
+                displayResults(data);
+
+            } catch (error) {
+                loading.classList.remove('visible');
+                submitBtn.disabled = false;
+                showError('Failed to connect to server: ' + error.message);
+            }
+        });
+
+        // Show error message
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('visible');
+            loading.classList.remove('visible');
+            submitBtn.disabled = false;
+        }
+
+        // Display analysis results
+        function displayResults(data) {
+            // Update header
+            fileName.textContent = data.filename;
+            riskCount.textContent = data.count;
+
+            // Clear previous results
+            resultsContainer.innerHTML = '';
+
+            // Check if any risk factors were found
+            if (!data.risk_factors || data.risk_factors.length === 0) {
+                resultsContainer.innerHTML = '<div class="no-results">No AI-related risk factors were identified in this document.</div>';
+            } else {
+                // Create HTML for each risk factor
+                data.risk_factors.forEach((risk, index) => {
+                    const riskDiv = document.createElement('div');
+                    riskDiv.className = `risk-factor ${risk.confidence.toLowerCase()}`;
+
+                    riskDiv.innerHTML = `
+                        <div class="risk-title">${index + 1}. ${escapeHtml(risk.title)}</div>
+                        <div class="risk-summary">${escapeHtml(risk.summary)}</div>
+                        <span class="risk-confidence confidence-${risk.confidence.toLowerCase()}">
+                            ${risk.confidence} confidence
+                        </span>
+                    `;
+
+                    resultsContainer.appendChild(riskDiv);
+                });
+            }
+
+            // Show results section
+            resultsSection.classList.add('visible');
+
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
